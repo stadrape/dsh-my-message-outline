@@ -2,7 +2,7 @@
 
 **在 DeepSeek Harness 的长对话里，只看自己发过的消息。** 点击一条提问跳回原文，点击缩略图查看图片，不用反复翻过 AI 回复和工具输出。
 
-非官方社区插件，与 DeepSeek 无隶属关系。 [English](README.en.md) · [更新记录](CHANGELOG.md)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）插件 · [English](README.en.md) · [更新记录](CHANGELOG.md)
 
 ![演示：打开对话目录，点缩略图看大图，点这条消息跳回原文，滚动对话时目录标出正在看的那条，最后全部展开、切换排序](assets/demo.gif)
 
@@ -66,7 +66,7 @@ dsh plugin --profile web add ./dsh-my-message-outline
 
 在仓库根目录使用 Node.js 22 或更新版本运行 `node test/outline.test.mjs`。测试使用构造的消息数据，不读取实际会话。无需前端编译。使用 `python scripts/package.py` 可在 `dist/` 生成发行包和校验文件。
 
-在 [Issues](https://github.com/stadrape/dsh-my-message-outline/issues) 反馈问题时，请提供 DSH 版本、平台和复现步骤。如需附图，请先遮盖对话内容、账号和本地路径。
+本插件由作者独立维护，不是 DeepSeek 官方插件。遇到问题请到本仓库的 [Issues](https://github.com/stadrape/dsh-my-message-outline/issues) 反馈，并提供 DSH 版本、平台和复现步骤。如需附图，请先遮盖对话内容、账号和本地路径。
 
 ## 许可证
 
