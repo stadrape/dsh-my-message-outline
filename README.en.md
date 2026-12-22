@@ -4,10 +4,22 @@
 
 Find your own prompts and screenshots without scrolling through assistant responses and tool calls. Open the timeline icon in the upper-right corner of a conversation to show the native right sidebar.
 
+![Demo: open the outline, view a picture from its thumbnail, jump back to that prompt, scroll the chat while the outline marks the prompt being read, then expand all prompts and switch the order](assets/demo.gif)
+
 - Select a prompt to jump to that specific message. The outline follows your reading position.
 - Use a chevron to expand one message. The header shows the **current** state: collapsed or partially expanded switches to expanded, and expanded switches to collapsed.
 - Select a thumbnail to view the image. Use `Esc` to close it. Expand a group to see more than three images.
 - Switch between newest and oldest first. A `+` next to the count indicates partial history. Load earlier messages to complete the numbering.
+
+**Select a thumbnail to view the image**
+
+![A phone screenshot opened from the thumbnail of the second prompt, with the outline still visible](assets/image-viewer.png)
+
+**Use a chevron to read the full message**
+
+![The sixth prompt expanded to its full text in the outline](assets/expanded-message.png)
+
+The demo and screenshots show a made-up conversation in the Chinese interface. The plugin follows DSH's display language and supports Chinese and English.
 
 ## Install
 

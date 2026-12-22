@@ -1,6 +1,7 @@
 """Build dist/<name>-<version>.zip and its SHA-256 file. Run: python scripts/package.py"""
 import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -9,6 +10,12 @@ manifest = json.loads((root / "package.json").read_text(encoding="utf-8"))
 name, version = manifest["name"], manifest["version"]
 
 files = ["package.json", "README.md", "README.en.md", "CHANGELOG.md", "LICENSE"]
+# The archive carries the pictures its READMEs show.
+files += sorted({
+    picture
+    for readme in ("README.md", "README.en.md")
+    for picture in re.findall(r"\]\((assets/[^)]+)\)", (root / readme).read_text(encoding="utf-8"))
+})
 for pattern in manifest["files"]:
     matches = sorted(path.relative_to(root).as_posix() for path in root.glob(pattern))
     if not matches:
