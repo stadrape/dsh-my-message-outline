@@ -2,7 +2,7 @@ window.__ModuleLoader__.load({
   id: 'dsh-my-message-outline',
   factory(require) {
     const React = require('react')
-    const { createElement: h, useState, useRef, useMemo, useEffect, useLayoutEffect, useSyncExternalStore } = React
+    const { createElement: h, useState, useRef, useMemo, useCallback, useEffect, useLayoutEffect, useSyncExternalStore } = React
     const id = 'dsh-my-message-outline'
     const kind = id
     const locale = 'dshMyMessageOutline'
@@ -26,6 +26,9 @@ window.__ModuleLoader__.load({
       },
     }
 
+    const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i])
+    const imageId = attachment => attachment?.attachmentId
+
     // The published Chat order already excludes non-renderable context. Keep only
     // durable human input (including instructions sent during an active turn).
     function collect(order, nodes, previous) {
@@ -35,14 +38,15 @@ window.__ModuleLoader__.load({
         if (node?.kind !== 'user' && node?.kind !== 'steering') continue
         const data = node.data
         if (data?.source?.kind !== 'user' || data.messageId == null) continue
-        let text = '', files = 0
-        const images = []
+        let text = ''
+        const images = [], files = []
         for (const block of data.content) {
           if (block.type === 'text' && typeof block.text === 'string') text += block.text
           if (block.type === 'image') images.push(block.attachment?.attachmentId ? block.attachment : null)
-          if (block.type === 'file') files++
+          if (block.type === 'file') files.push(block.attachment?.name || '')
         }
-        if (!text.trim() && !images.length && !files) continue
+        text = text.trim()
+        if (!text && !images.length && !files.length) continue
         rows.push({ key, seq: data.seq, time: data.time, text, images, files })
       }
       rows.sort((a, b) => a.seq - b.seq)
@@ -50,16 +54,33 @@ window.__ModuleLoader__.load({
       if (previous?.length === rows.length && rows.every((row, i) => {
         const old = previous[i]
         return old.key === row.key && old.seq === row.seq && old.time === row.time &&
-          old.text === row.text && old.files === row.files && old.images.length === row.images.length &&
-          old.images.every((ref, j) => ref?.attachmentId === row.images[j]?.attachmentId)
+          old.text === row.text && same(old.files, row.files) && same(old.images.map(imageId), row.images.map(imageId))
       })) return previous
       return rows.map((row, i) => ({ ...row, number: i + 1 }))
     }
 
-    function rowText(row, t) {
-      if (row.text.trim()) return row.text
-      const label = (key, n) => n ? `[${t(key)}${n > 1 ? ' × ' + n : ''}]` : ''
-      return [label('image', row.images.length), label('file', row.files)].filter(Boolean).join(' ')
+    // Read a message the way its chat bubble shows it: keys and passwords masked,
+    // references by title. A quoted reply is stored ahead of the user's own words,
+    // so the single line leaves it out; the full text keeps it.
+    function present(text, evaluate) {
+      let full = '', line = ''
+      try {
+        for (const { id, start, end, data } of evaluate({ text, facts: {} })) {
+          const raw = text.slice(start, end)
+          const shown = id === 'secret' ? data.masked : raw.startsWith('@[') && data.label ? `@${data.label}` : raw
+          full += shown
+          if (id !== 'quote') line += shown
+        }
+      } catch { return { full: text, line: text } }
+      return { full, line: line.trim() || full }
+    }
+
+    function describe(row, t, read) {
+      const files = row.files.map(name => name || `[${t('file')}]`).join(' · ')
+      if (row.text) return { ...read(row.text), attached: files }
+      const n = row.images.length
+      const label = [n && `[${t('image')}${n > 1 ? ' × ' + n : ''}]`, files].filter(Boolean).join(' ')
+      return { full: label, line: label, attached: '' }
     }
 
     // A global default also applies to new and backfilled messages. Per-row
@@ -86,7 +107,7 @@ window.__ModuleLoader__.load({
       return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
     }
 
-    function arrange(rows, oldest, now, t, language) {
+    function arrange(rows, oldest, now, t, language, read) {
       const today = calendarDay(now)
       const yesterday = new Date(now)
       yesterday.setDate(yesterday.getDate() - 1)
@@ -101,7 +122,7 @@ window.__ModuleLoader__.load({
           ? day === today ? t('today') : day === previous ? t('yesterday') : dayFormat.format(row.time)
           : ''
         last = day
-        return { ...row, heading, label: rowText(row, t), clock: clock.format(row.time) }
+        return { ...row, ...describe(row, t, read), heading, clock: clock.format(row.time) }
       })
     }
 
@@ -119,8 +140,10 @@ window.__ModuleLoader__.load({
       return Math.max(0, lo - 1)
     }
 
-    function needsExpansion(text, scrollWidth, clientWidth) {
-      return scrollWidth > clientWidth || /[\r\n]/.test(text)
+    // More characters than one line can show, even across a very wide screen.
+    const lineLimit = 1000
+    function needsExpansion({ full, line }, scrollWidth, clientWidth) {
+      return scrollWidth > clientWidth || full !== line || line.length > lineLimit || /[\r\n]/.test(full)
     }
 
     function landingTop(scrollTop, rowTop, viewportTop) {
@@ -137,6 +160,8 @@ window.__ModuleLoader__.load({
         ...dots.map(cy => h('circle', { key: cy, cx: 19, cy, r: toolbar ? 2 : 2.1 })))
     }
 
+    // DSH fades the last 30px of the selected tab's title, so Title ends in blank space.
+    // Every row keeps its marker bar: adding one while scrolling would lay out the page again.
     const css = `
       .dco-panel,.dco-toggle{--dco-accent:var(--dsw-alias-brand-primary);--dco-muted:var(--dsw-alias-label-secondary);--dco-hover:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);--dco-active:color-mix(in srgb,var(--dco-accent) 10%,transparent)}
       .dco-panel{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;container-type:inline-size}
@@ -146,7 +171,7 @@ window.__ModuleLoader__.load({
       .dco-toggle[aria-pressed=true],.dco-panel .dco-row[aria-current=true]{background:var(--dco-active);color:var(--dco-accent)}
       .dco-toggle:focus-visible,.dco-panel button:focus-visible{outline:2px solid var(--dco-accent);outline-offset:-2px}
       .dco-bar,.dco-heading,.dco-title,.dco-panel .dco-sort{display:flex;align-items:center;gap:6px}
-      .dco-title{white-space:nowrap;min-width:0}
+      .dco-title{white-space:nowrap;min-width:0;padding-right:30px}
       .dco-bar{justify-content:space-between;border-bottom:1px solid var(--dsw-alias-border-l1);padding:7px 10px 7px 16px;font-size:12px;color:var(--dco-muted);flex-wrap:wrap}
       .dco-panel .dco-sort{padding:5px 7px}
       .dco-bulk{display:flex;align-items:center;gap:2px;margin-left:auto}
@@ -162,7 +187,7 @@ window.__ModuleLoader__.load({
       .dco-gallery .dco-thumb{width:100%;height:auto;min-height:48px;max-height:240px;aspect-ratio:var(--dco-aspect,1.5)}
       .dco-panel .dco-more{width:48px;height:48px;color:var(--dco-muted);background:var(--dco-hover)}
       .dco-viewer{position:fixed;inset:0;margin:auto;box-sizing:border-box;max-width:94vw;max-height:90vh;min-width:min(280px,94vw);padding:0;overflow:hidden;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary)}
-      .dco-viewer::backdrop{background:color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}
+      .dco-viewer::backdrop{background:var(--dsw-alias-bg-mask-1)}
       .dco-viewer-bar{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:6px 10px;font-size:13px}
       .dco-viewer-bar button{padding:5px 8px}
       .dco-viewer-bar button:hover{background:var(--dco-hover)}
@@ -171,15 +196,18 @@ window.__ModuleLoader__.load({
       .dco-photo[data-zoom=true] img{max-width:none;max-height:none;cursor:zoom-out}
       .dco-list{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 7px 16px;scrollbar-width:thin}
       .dco-row{display:grid;grid-template-columns:minmax(0,1fr) 26px max-content;align-items:start;border-radius:7px;padding:0 9px;position:relative;margin:1px 0}
-      .dco-row[aria-current=true]:before{content:'';position:absolute;inset:10px auto 10px 0;width:3px;border-radius:3px;background:var(--dco-accent)}
+      .dco-row:before{content:'';position:absolute;inset:10px auto 10px 0;width:3px;border-radius:3px}
+      .dco-row[aria-current=true]:before{background:var(--dco-accent)}
       .dco-panel .dco-text{display:flex;align-items:baseline;gap:9px;line-height:21px;text-align:left;padding:9px 0}
-      .dco-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-      .dco-label.dco-open{white-space:pre-wrap;overflow-wrap:anywhere}
+      .dco-body{flex:1;min-width:0}
+      .dco-label,.dco-files{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dco-files{font-size:12px;color:var(--dco-muted)}
+      .dco-open{white-space:pre-wrap;overflow-wrap:anywhere}
       .dco-number,.dco-row time{flex:none;font-size:12px;color:var(--dco-muted);font-variant-numeric:tabular-nums}
       .dco-number{min-width:2ch;text-align:right}
       .dco-row[aria-current=true] .dco-number{color:inherit}
       .dco-row time{grid-column:3;line-height:39px}
-      .dco-panel .dco-caret{width:24px;height:26px;margin-top:6px}
+      .dco-panel .dco-caret{width:24px;height:26px;margin-top:6px;position:sticky;top:6px}
       .dco-heading,.dco-status{font-size:12px;color:var(--dco-muted);text-align:center;padding:10px 6px}
       .dco-heading:before,.dco-heading:after{content:'';height:1px;background:var(--dsw-alias-border-l1);flex:1}
       .dco-panel .dco-load{display:block;width:100%;color:var(--dco-accent);padding:9px 4px;font-size:12px}
@@ -207,11 +235,42 @@ window.__ModuleLoader__.load({
       return best
     }
 
+    // Put a message just below the top of the chat. Returns whether the chat had to move.
+    function place(port, el) {
+      const from = port.scrollTop
+      const top = landingTop(from, el.getBoundingClientRect().top, port.getBoundingClientRect().top)
+      port.scrollTo({ top, behavior: 'instant' })
+      return Math.abs(port.scrollTop - from) > 1
+    }
+
+    // The navigation anchor spans the column and includes the action row.
+    // Only trace the actual bubble (or one attachment), never the anchor.
+    function trace(el) {
+      const target = el.querySelector('[data-message-bubble]')
+        ?? el.querySelector('[data-message-attachments] img, [data-message-attachments] > span[title]')
+      const ring = '1.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent)'
+      target?.animate?.([
+        { outline: ring, outlineOffset: '-2px' },
+        { outline: ring, outlineOffset: '-2px', offset: 0.25 },
+        { outline: '1.5px solid transparent', outlineOffset: '-2px' },
+      ], { duration: 1100, easing: 'ease-out' })
+    }
+
+    // Another view, such as Trajectory, can take the chat's place. DSH has no command
+    // for going back, so press its own Chat tab: always the first, never hidden.
+    function showChat() {
+      const tabs = [...document.querySelectorAll('[data-conversation-tabs]')].find(el => el.getClientRects().length)
+      const chat = tabs?.querySelector('[role=tab]')
+      if (chat?.getAttribute('aria-selected') !== 'false') return false
+      chat.click()
+      return true
+    }
+
     function useReading(rows, onSelect, onFailure) {
       const api = useRef(null)
       useLayoutEffect(() => {
         if (!rows.length) return
-        let view, frame = 0, flash, selected, lastTop, dirty = false
+        let view, frame = 0, selected, lastTop, dirty = false
         const observer = new ResizeObserver(schedule)
         // The chat view can be remounted without a change to the session snapshot.
         // Ignore streamed text and ordinary changes inside messages.
@@ -255,28 +314,14 @@ window.__ModuleLoader__.load({
           const i = readingIndex(anchors.length, n => anchors[n].el.getBoundingClientRect().top, line, end)
           if (i >= 0) onSelect(anchors[i].key)
         }
+        // Keep the highlight on a message the reader chose until the chat scrolls again.
         api.current = key => {
-          if (dirty || !view?.flow.isConnected || !view.anchors.some(a => a.key === key && a.el.isConnected)) connect()
-          const el = view?.anchors.find(a => a.key === key)?.el
-          if (!el?.getClientRects().length) { onFailure(true); return }
-          const { port } = view
-          const top = landingTop(port.scrollTop, el.getBoundingClientRect().top, port.getBoundingClientRect().top)
-          port.scrollTo({ top, behavior: 'instant' })
+          if (dirty || !view?.flow.isConnected) connect()
+          if (!view) return
           selected = key
-          lastTop = port.scrollTop
+          lastTop = view.port.scrollTop
           onSelect(key)
           onFailure(false)
-          flash?.cancel()
-          // The navigation anchor spans the column and includes the action row.
-          // Only trace the actual bubble (or one attachment), never the anchor.
-          const target = el.querySelector('[data-message-bubble]')
-            ?? el.querySelector('[data-message-attachments] img, [data-message-attachments] > span[title]')
-          const ring = '1.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent)'
-          flash = target?.animate?.([
-            { outline: ring, outlineOffset: '-2px' },
-            { outline: ring, outlineOffset: '-2px', offset: 0.25 },
-            { outline: '1.5px solid transparent', outlineOffset: '-2px' },
-          ], { duration: 1100, easing: 'ease-out' })
         }
         connect()
         mounts.observe(document.body, { childList: true, subtree: true })
@@ -284,7 +329,6 @@ window.__ModuleLoader__.load({
         return () => {
           api.current = null
           cancelAnimationFrame(frame)
-          flash?.cancel()
           observer.disconnect()
           mounts.disconnect()
           view?.port.removeEventListener('scroll', schedule)
@@ -349,17 +393,18 @@ window.__ModuleLoader__.load({
         failed ? t('imageRetry') : url ? h('img', { src: url, alt: label, decoding: 'async', onLoad: () => setReady(true), onError: () => setFailed(true) }) : '…')
     }
 
-    function Row({ row, active, jump, t, partial, open, toggleOpen, loadImage, preview, report }) {
+    // Scrolling the chat moves the highlight; only the two rows it touches redraw.
+    const Row = React.memo(function Row({ row, active, jump, t, partial, open, toggleOpen, loadImage, preview, report }) {
       const [overflow, setOverflow] = useState(false)
       const label = useRef(null)
       useLayoutEffect(() => {
         const el = label.current
-        const measure = () => setOverflow(needsExpansion(row.label, el.scrollWidth, el.clientWidth) || (open && el.clientHeight > 22))
+        const measure = () => setOverflow(needsExpansion(row, el.scrollWidth, el.clientWidth) || (open && el.clientHeight > 22))
         const ro = new ResizeObserver(measure)
         ro.observe(el)
         measure()
         return () => ro.disconnect()
-      }, [open, row.label])
+      }, [open, row.full, row.line])
       const toggle = open ? t('collapse') : t('expand')
       const images = row.images.filter(Boolean)
       const shown = open ? images : images.slice(0, 3)
@@ -371,19 +416,28 @@ window.__ModuleLoader__.load({
         update(1)
         return () => update(-1)
       }, [expandable, open, report])
+      function toggleHere(e) {
+        const el = e.currentTarget.closest('.dco-row')
+        toggleOpen(row.key)
+        // Closed from the middle of a long text, the row would end up out of sight.
+        if (open) requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest' }))
+      }
       return h('div', { className: 'dco-row', 'aria-current': active ? 'true' : undefined },
         h('button', { type: 'button', className: 'dco-text', onClick: () => jump(row.key) },
           h('span', { className: 'dco-number' }, partial ? '·' : String(row.number).padStart(2, '0')),
-          h('span', { ref: label, className: open ? 'dco-label dco-open' : 'dco-label', dir: 'auto' }, row.label)),
+          h('span', { className: 'dco-body' },
+            h('span', { ref: label, className: open ? 'dco-label dco-open' : 'dco-label', dir: 'auto' },
+              open ? row.full : row.line.slice(0, lineLimit)),
+            row.attached && h('span', { className: open ? 'dco-files dco-open' : 'dco-files', title: row.attached }, row.attached))),
         expandable && h('button', { type: 'button', className: 'dco-caret', 'aria-expanded': open,
-          'aria-label': `${toggle} · ${partial ? row.clock : row.number}`, title: toggle, onClick: toggleOpen },
+          'aria-label': `${toggle} · ${partial ? row.clock : row.number}`, title: toggle, onClick: toggleHere },
           h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': true },
             h('path', { d: open ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))),
         h('time', { dateTime: new Date(row.time).toISOString(), title: new Date(row.time).toLocaleString() }, row.clock),
         shown.length > 0 && h('div', { className: open ? 'dco-images dco-gallery' : 'dco-images' },
           shown.map((attachment, index) => h(Thumbnail, { key: `${attachment.attachmentId}:${index}`, attachment, index, loadImage, preview, t })),
-          shown.length < images.length && h('button', { type: 'button', className: 'dco-more', title: t('expand'), onClick: toggleOpen }, `+${images.length - shown.length}`)))
-    }
+          shown.length < images.length && h('button', { type: 'button', className: 'dco-more', title: t('expand'), onClick: toggleHere }, `+${images.length - shown.length}`)))
+    })
 
     function initialOrder() {
       try { return localStorage.getItem(orderKey) === '1' } catch { return false }
@@ -393,6 +447,9 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale', 'sessions', 'sidebarRight', 'sidebarRightTabs', 'uiConversation'],
       apply(ctx) {
         const sidebar = ctx.sidebarRight
+        const { userText } = ctx.uiConversation
+        const watchText = fn => userText.subscribe(fn)
+        const textRules = () => userText.getSnapshot()
         const visible = new Map()
         const listeners = new Set()
         const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn) }
@@ -456,9 +513,15 @@ window.__ModuleLoader__.load({
           const api = useReading(rows, setActive, setMissing)
           const list = useRef(null)
           const pauseUntil = useRef(0)
+          const target = useRef(null)
           const attempted = useRef(false)
           const language = document.documentElement.lang || undefined
-          const items = useMemo(() => arrange(rows, oldest, now, t, language), [rows, oldest, now, t, language])
+          const rules = useSyncExternalStore(watchText, textRules)
+          const read = useMemo(() => {
+            const evaluate = userText.createEvaluator(), known = new Map()
+            return text => known.get(text) ?? known.set(text, present(text, evaluate)).get(text)
+          }, [rules])
+          const items = useMemo(() => arrange(rows, oldest, now, t, language, read), [rows, oldest, now, t, language, read])
           const loading = history === 'loading' || state === 'loading'
           const error = failed || history === 'error'
           useEffect(() => {
@@ -497,10 +560,34 @@ window.__ModuleLoader__.load({
             setOldest(!oldest)
             try { localStorage.setItem(orderKey, oldest ? '0' : '1') } catch { /* in-memory preference */ }
           }
-          function jump(key) {
+          const jump = useCallback(key => {
             pauseUntil.current = 0
-            api.current?.(key)
-          }
+            target.current = key
+            // Full width, and any narrow window, put the outline on top of the chat.
+            const covered = sidebar.isFullscreen()
+            if (covered) sidebar.exitFullscreen()
+            const reopened = !locate([{ key }]) && showChat()
+            // DSH returns a reopened chat to where it was left, and keeps a running one at
+            // its end. Place the message again until it has stayed for a few frames.
+            let frames = covered || reopened ? 120 : 20, still
+            const land = () => {
+              if (target.current !== key) return
+              const view = locate([{ key }])
+              if (view) {
+                const { el } = view.anchors[0]
+                const moved = place(view.port, el)
+                if (moved || still == null) trace(el)
+                still = moved ? 0 : (still ?? 0) + 1
+                // Gone when a narrow window has closed the outline to show the chat.
+                api.current?.(key)
+                if (still > 2) return
+              }
+              if (--frames) requestAnimationFrame(land)
+              else if (!view) setMissing(true)
+            }
+            land()
+          }, [])
+          const toggleOpen = useCallback(key => setExpanded(value => toggleRow(value, key)), [])
           const pause = () => { pauseUntil.current = Date.now() + 2200 }
           function bulkToggle() {
             const { label, action, next } = bulkState(counts.open, counts.total, expanded.all)
@@ -528,7 +615,7 @@ window.__ModuleLoader__.load({
               items.map(row => h(React.Fragment, { key: row.key },
                 row.heading && h('div', { className: 'dco-heading' }, row.heading),
                 h(Row, { row, t, active: row.key === active, jump, partial: more, open: isExpanded(expanded, row.key),
-                  toggleOpen: () => setExpanded(value => toggleRow(value, row.key)), report: setCounts, loadImage, preview: setPreview })))),
+                  toggleOpen, report: setCounts, loadImage, preview: setPreview })))),
             preview && h(ImageViewer, { image: preview, close: () => setPreview(null), t }))
         }
 
