@@ -4,7 +4,7 @@ A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepsee
 
 Find your own prompts and screenshots without scrolling through assistant responses and tool calls. Open the timeline icon in the upper-right corner of a conversation to show the native right sidebar.
 
-![Demo: open the outline, view a picture from its thumbnail, jump back to that prompt, scroll the chat while the outline marks the prompt being read, then expand all prompts and switch the order](assets/demo.gif)
+![Demo: open the outline, view a picture from its thumbnail, jump back to that prompt, scroll the chat while the outline marks the prompt being read, then expand all prompts and switch the order](assets/demo-en.gif)
 
 - Select a prompt to jump to that specific message. The outline follows your reading position.
 - Use a chevron to expand one message. The header shows the **current** state: collapsed or partially expanded switches to expanded, and expanded switches to collapsed.

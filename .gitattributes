@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Pictures are only for the web pages: leave them out of the archives that GitHub installs download.
+/assets export-ignore
