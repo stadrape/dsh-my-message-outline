@@ -23,13 +23,15 @@ The demo and screenshots show a made-up conversation in the Chinese interface. T
 
 ## Install
 
-In **Plugins → Add plugin**, enter `github:stadrape/dsh-my-message-outline`, then install and enable it. With the DSH CLI, run this command and adjust the profile if needed:
+In **Plugins → Add plugin**, enter `dsh-my-message-outline`, then install and enable it. With the DSH CLI, run this command and adjust the profile if needed:
 
 ```sh
-dsh plugin --profile web add github:stadrape/dsh-my-message-outline
+dsh plugin --profile web add dsh-my-message-outline
 ```
 
-To update, uninstall the plugin on the plugin page, then install and enable it again from the same address. With the CLI, just run the command above again.
+When a new version is available, open the plugin on the plugin page and update it there.
+
+To install from GitHub instead, enter `github:stadrape/dsh-my-message-outline`. To update that copy, uninstall it on the plugin page, then install and enable it again from the same address.
 
 To install from a ZIP instead, download it from [Releases](https://github.com/stadrape/dsh-my-message-outline/releases) or use **Code → Download ZIP**. Extract it to a permanent location. In **Plugins → Add plugin**, choose the local folder containing `package.json` and `cordis.patch.yml`, then enable the plugin. Follow any reload prompt. The installation links to that folder, so keep it in place. No build step or separate dependencies are required.
 

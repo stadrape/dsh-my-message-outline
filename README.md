@@ -30,23 +30,27 @@
 
 ## 安装
 
-在 DSH 中打开 **插件 → 添加插件**，填入下面的地址，安装并启用。无法访问 GitHub 时，可按 DSH 的提示改用国内镜像。
+在 DSH 中打开 **插件 → 添加插件**，填入下面的包名，安装并启用。连不上时，把“安装源”换成“中国大陆镜像源”。
 
 ```text
-github:stadrape/dsh-my-message-outline
+dsh-my-message-outline
 ```
 
 也可以用 DSH CLI 安装（按实际 profile 调整）：
 
 ```sh
-dsh plugin --profile web add github:stadrape/dsh-my-message-outline
+dsh plugin --profile web add dsh-my-message-outline
 ```
 
-更新时，先在插件页卸载，再用同一个地址重新安装并启用。用 CLI 的话，再执行一次上面的命令即可。
+有新版本时，在插件页打开“对话目录”，点“更新到”新版本即可。
+
+### 从 GitHub 安装
+
+把包名换成 `github:stadrape/dsh-my-message-outline`，其他步骤相同。更新时，先在插件页卸载，再用同一个地址重新安装并启用。
 
 ### 从压缩包安装
 
-1. 在 [GitHub Releases](https://github.com/stadrape/dsh-my-message-outline/releases) 下载 `dsh-my-message-outline-1.1.3.zip`，或从仓库选择 **Code → Download ZIP**。
+1. 在 [GitHub Releases](https://github.com/stadrape/dsh-my-message-outline/releases) 下载最新的 zip，或从仓库选择 **Code → Download ZIP**。
 2. 解压到准备长期保留的目录。找到直接包含 `package.json` 和 `cordis.patch.yml` 的文件夹。
 3. 在 DSH 中打开 **插件 → 添加插件**，选择本地目录或填写该文件夹的完整路径，安装并启用。若界面未更新，请按 DSH 提示重新加载。
 
