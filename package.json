@@ -1,6 +1,6 @@
 {
   "name": "dsh-my-message-outline",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "description": "A user-only message outline with image previews and jump-to-message navigation for the DeepSeek Harness right sidebar.",
   "keywords": ["dsh-plugin", "deepseek-harness", "chat-outline", "message-navigation"],
@@ -10,7 +10,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/stadrape/dsh-my-message-outline.git" },
   "bugs": "https://github.com/stadrape/dsh-my-message-outline/issues",
   "scripts": { "test": "node --check client.js && node --check index.js && node test/outline.test.mjs" },
-  "engines": { "dsh": "^0.3.0-rc.4" },
+  "engines": { "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1" },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

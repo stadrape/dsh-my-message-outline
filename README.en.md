@@ -29,13 +29,13 @@ In **Plugins → Add plugin**, enter `dsh-my-message-outline`, then install and 
 dsh plugin --profile web add dsh-my-message-outline
 ```
 
-When a new version is available, open the plugin on the plugin page and update it there.
+When a new version is available, open the plugin on the plugin page and update it there. If the outline icon disappears after a DSH upgrade, open `dsh-my-message-outline` on the plugin page and update it the same way.
 
 To install from GitHub instead, enter `github:stadrape/dsh-my-message-outline`. To update that copy, uninstall it on the plugin page, then install and enable it again from the same address.
 
 To install from a ZIP instead, download it from [Releases](https://github.com/stadrape/dsh-my-message-outline/releases) or use **Code → Download ZIP**. Extract it to a permanent location. In **Plugins → Add plugin**, choose the local folder containing `package.json` and `cordis.patch.yml`, then enable the plugin. Follow any reload prompt. The installation links to that folder, so keep it in place. No build step or separate dependencies are required.
 
-Tested in the DSH web client with `0.3.0-rc.4` and `0.3.0-rc.5`. The declared range is `^0.3.0-rc.4`. Navigation relies on the Chat view's row markers. Other versions have not been individually verified. Loading a long history may use additional client memory.
+Supports DSH 0.3 (from `0.3.0-rc.4`) and 0.4 (from `0.4.0-rc.1`). Tested in the web client with `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-rc.1`. Navigation relies on the Chat view's row markers. Other versions have not been individually verified. Loading a long history may use additional client memory.
 
 Keys and passwords in your prompts are masked as they are in the chat. The plugin uses DSH's session and image APIs. It stores only the sort preference, makes no model calls and does not send conversation data to third parties.
 
